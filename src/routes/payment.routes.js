@@ -132,13 +132,13 @@ router.post('/create', paymentLimiter, validatePaymentInput, async (req, res) =>
         // Anyone can type any email here — never reveal that person's plan or renewal date
         return res.status(409).json({ error: 'An active subscription already exists for this email.' });
       }
+    }
 
-      // A customer who left the Paymob page and came back must be able to retry.
-      // The old unpaid attempt is retired; if it still gets paid, the webhook activates it by order ID.
-      const superseded = await subscriptionService.abandonPendingByEmail(email, productId);
-      if (superseded.count) {
-        log('INFO', 'payment', 'Superseded unpaid checkout attempt(s)', { email, productId, count: superseded.count });
-      }
+    // A customer who left the Paymob page and came back must be able to retry (one-time too).
+    // The old unpaid attempt is retired; if it still gets paid, the webhook activates it by order ID.
+    const superseded = await subscriptionService.abandonPendingByEmail(email, productId);
+    if (superseded.count) {
+      log('INFO', 'payment', 'Superseded unpaid checkout attempt(s)', { email, productId, count: superseded.count });
     }
 
     // ── Build intention ──────────────────────────────────────────────────────

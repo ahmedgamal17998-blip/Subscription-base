@@ -361,6 +361,19 @@ async function test(name, fn) {
     assert.strictEqual(db.subscription.at(-1).status, 'active');
   });
 
+  await test('one-time retries leave one pending attempt; a late payment on an old one still activates it', async () => {
+    const retry = { ...buyer, email: 'otr@x.com', plan: 'one_time' };
+    await call('POST', '/api/payment/create', retry);
+    const first = db.subscription.at(-1);
+    const firstOrder = Number(first.lastPaymobOrder);
+    await call('POST', '/api/payment/create', retry);
+    await call('POST', '/api/payment/create', retry);
+    const mine = db.subscription.filter((x) => x.email === 'otr@x.com');
+    assert.deepStrictEqual(mine.map((x) => x.status), ['abandoned', 'abandoned', 'pending']);
+    await tx(960, firstOrder, 10000, true, 'otr@x.com');
+    assert.strictEqual(first.status, 'active');
+  });
+
   await test('a one-time buyer can still subscribe, and renewals go to the subscription', async () => {
     const res = await call('POST', '/api/payment/create', { ...buyer, plan: 'monthly' });
     assert.strictEqual(res.status, 200, JSON.stringify(res.body));
