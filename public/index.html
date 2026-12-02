@@ -648,9 +648,12 @@
         padding: 1.5rem 1.25rem 1.25rem;
       }
 
-      .plans.has-three {
+      /* One plan per row on phones: two side-by-side cards are too narrow for name + price + badge */
+      .plans,
+      .plans.has-three,
+      .plans.has-four {
         grid-template-columns: 1fr;
-        gap: 0.6rem;
+        gap: 0.75rem;
       }
 
       .plans-loading {
@@ -659,17 +662,43 @@
 
       .plan-card {
         flex-direction: row;
+        align-items: center;
         text-align: left;
-        padding: 1rem 1.15rem;
-        gap: 0;
+        padding: 1.5rem 1rem 1rem 3rem;
+        gap: 0.75rem;
       }
+
+      .plan-card:hover { transform: none; }
 
       .plan-card .plan-info {
         flex: 1;
+        min-width: 0;
       }
 
       .plan-card .plan-pricing {
         text-align: right;
+        flex-shrink: 0;
+      }
+
+      .plan-name { font-size: 0.95rem; line-height: 1.3; }
+      .plan-price { font-size: 1.05rem; white-space: nowrap; }
+      .plan-interval { font-size: 0.72rem; }
+
+      /* Check moves to the left as a radio circle, so it never covers the price or the badge */
+      .plan-check {
+        top: 50%;
+        left: 14px;
+        right: auto;
+        opacity: 1;
+        transform: translateY(-50%);
+        background: transparent;
+        border: 2px solid #cbd5e1;
+      }
+
+      .plan-card.selected .plan-check {
+        transform: translateY(-50%);
+        background: var(--primary);
+        border-color: var(--primary);
       }
 
       .plan-badge {
