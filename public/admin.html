@@ -1184,7 +1184,7 @@ async function loadSubscriptions(page) {
             '<td style="font-size:12px">' + fmtDate(s.nextRenewalDate || s.renewsAt) + '</td>' +
             '<td><div style="display:flex;gap:6px">' +
               '<button class="btn btn-secondary btn-sm" onclick="viewSubscription(\'' + id + '\')">View</button>' +
-              (s.status === 'active' && !s.cancelledAt ? '<button class="btn btn-danger btn-sm" onclick="cancelSub(\'' + id + '\')">Cancel</button>' : '') +
+              (s.status === 'active' && !s.cancelledAt && s.paymobPlanId ? '<button class="btn btn-danger btn-sm" onclick="cancelSub(\'' + id + '\')">Cancel</button>' : '') +
               (s.status === 'active' && s.cancelledAt ? '<button class="btn btn-success btn-sm" onclick="reactivateSub(\'' + id + '\')">↩ Undo Cancel</button>' : '') +
               (s.status === 'cancelled' ? '<button class="btn btn-secondary btn-sm" style="color:#f59e0b;border-color:#f59e0b" title="Force suspend on Paymob (use if Paymob is still charging)" onclick="forcePaymobSuspend(\'' + id + '\')">⏹ Sync Paymob</button>' : '') +
             '</div></td></tr>';

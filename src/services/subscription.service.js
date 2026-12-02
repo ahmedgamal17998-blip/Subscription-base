@@ -221,6 +221,11 @@ async function cancelSubscription(subscriptionId) {
   if (sub.status !== 'active' || sub.cancelledAt) {
     throw new Error(`Cannot cancel subscription with status '${sub.status}'`);
   }
+  // A one-time (or wallet) purchase never renews. "Cancelling" it would only make the daily job
+  // send `cancelled` + `expired` the next night and remove access the customer paid for.
+  if (!sub.paymobPlanId) {
+    throw new Error('Cannot cancel a one-time purchase — it does not renew. Refund it in Paymob if needed.');
+  }
   const updated = await prisma.subscription.update({
     where: { id: subscriptionId },
     data: { cancelledAt: new Date() },

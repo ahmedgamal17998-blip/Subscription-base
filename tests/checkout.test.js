@@ -374,6 +374,25 @@ async function test(name, fn) {
     assert.strictEqual(first.status, 'active');
   });
 
+  await test('a one-time purchase cannot be "cancelled" (that would expire paid access)', async () => {
+    const res0 = await call('POST', '/api/payment/create', { ...buyer, email: 'once@x.com', plan: 'one_time' });
+    assert.strictEqual(res0.status, 200);
+    const once = db.subscription.at(-1);
+    await tx(961, Number(once.lastPaymobOrder), 10000, true, 'once@x.com');
+    assert.strictEqual(once.status, 'active');
+    const n = calls.dispatched.length;
+    const res = await call('POST', `/api/subscriptions/${once.id}/cancel`, null, { Authorization: admin });
+    assert.strictEqual(res.status, 400, JSON.stringify(res.body));
+    assert.strictEqual(once.cancelledAt ?? null, null);
+    assert.deepStrictEqual(calls.dispatched.slice(n), []);
+  });
+
+  await test('a Paymob subscription is never linked to a one-time purchase by email', async () => {
+    const once = db.subscription.find((x) => x.email === 'once@x.com');
+    await subHook('created', { id: 991, plan_id: 424242, client_info: { email: 'once@x.com' }, starts_at: '2030-01-01' });
+    assert.strictEqual(once.paymobSubscriptionId ?? null, null);
+  });
+
   await test('a one-time buyer can still subscribe, and renewals go to the subscription', async () => {
     const res = await call('POST', '/api/payment/create', { ...buyer, plan: 'monthly' });
     assert.strictEqual(res.status, 200, JSON.stringify(res.body));

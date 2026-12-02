@@ -248,9 +248,10 @@ router.post('/paymob-subscription', async (req, res) => {
           });
         }
         if (!sub) {
-          // Last resort: most recent active or pending by email
+          // Last resort: most recent recurring active or pending by email.
+          // Never a one-time purchase: it has no Paymob plan and must not inherit renewals.
           sub = await prisma.subscription.findFirst({
-            where: { email, status: { in: ['active', 'pending'] } },
+            where: { email, status: { in: ['active', 'pending'] }, paymobPlanId: { not: null } },
             orderBy: { createdAt: 'desc' },
             include: { product: true },
           });
