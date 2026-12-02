@@ -107,6 +107,12 @@ router.post('/create', paymentLimiter, validatePaymentInput, async (req, res) =>
       }
     }
 
+    // Paymob cannot renew a wallet payment, so a wallet can only buy a one-time plan.
+    // (Before, a wallet "monthly" was charged once and stayed active forever.)
+    if (useWallet && productType !== 'one_time' && plan !== ONE_TIME_PLAN) {
+      return res.status(400).json({ error: 'Wallet payment is only available for one-time plans. Please pay by card to subscribe.' });
+    }
+
     const isOneTime = productType === 'one_time' || plan === ONE_TIME_PLAN || useWallet;
 
     // ── Coupon application ───────────────────────────────────────────────────

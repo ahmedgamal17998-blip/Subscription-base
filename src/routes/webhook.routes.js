@@ -74,6 +74,22 @@ router.post('/paymob', verifyHmac, async (req, res) => {
 
     log('INFO', 'webhook', 'TRANSACTION event', { transactionId, orderId, success });
 
+    // A refund or void arrives as its own successful transaction on the original order.
+    // It is money going back to the customer — never a payment or a renewal.
+    if (obj.is_refund === true || obj.is_void === true) {
+      const kind = obj.is_refund === true ? 'refunded' : 'voided';
+      const original = await prisma.payment.findFirst({ where: { paymobOrderId: orderId } });
+      const subId = original?.subscriptionId ?? (await subscriptionService.findByPaymobOrder(orderId))?.id;
+      if (subId && success) {
+        await subscriptionService.claimPayment({
+          subscriptionId: subId, paymobOrderId: orderId, transactionId, amountCents, status: kind, type: 'refund',
+          failReason: `${kind} on Paymob`,
+        });
+      }
+      log('WARN', 'webhook', `Transaction ${kind} on Paymob`, { transactionId, orderId, amountCents, subscriptionId: subId ?? null });
+      return res.status(200).json({ message: 'ok' });
+    }
+
     // Find subscription — by order first (initial checkout), then by email (Paymob renewals use new orders)
     let sub = await subscriptionService.findByPaymobOrder(orderId);
     const matchedByOrder = !!sub;

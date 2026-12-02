@@ -974,7 +974,7 @@ function fmtDate(d) {
   catch { return d; }
 }
 function statusBadge(s) {
-  const m = { active: 'green', cancelled: 'red', expired: 'gray', pending: 'yellow', abandoned: 'orange', success: 'green', failed: 'red', paid: 'green', needs_refund: 'orange' };
+  const m = { active: 'green', cancelled: 'red', expired: 'gray', pending: 'yellow', abandoned: 'orange', success: 'green', failed: 'red', paid: 'green', needs_refund: 'orange', refunded: 'gray', voided: 'gray' };
   return '<span class="badge badge-' + (m[s] || 'gray') + '">' + (s || '—') + '</span>';
 }
 function escAttr(s) { return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }

@@ -206,8 +206,8 @@ function txHmac(obj) {
   return crypto.createHmac('sha512', 'hsecret').update(fields).digest('hex');
 }
 
-function tx(id, orderId, amount, success = true, email = 'a@x.com') {
-  const obj = { id, order: { id: orderId, shipping_data: { email } }, amount_cents: amount, success, pending: false, source_data: { type: 'card' }, currency: 'EGP' };
+function tx(id, orderId, amount, success = true, email = 'a@x.com', extra = {}) {
+  const obj = { id, order: { id: orderId, shipping_data: { email } }, amount_cents: amount, success, pending: false, source_data: { type: 'card' }, currency: 'EGP', ...extra };
   return call('POST', '/api/webhook/paymob?hmac=' + txHmac(obj), { type: 'TRANSACTION', obj });
 }
 
@@ -374,6 +374,26 @@ async function test(name, fn) {
     assert.strictEqual(first.status, 'active');
   });
 
+  await test('wallet buys one-time plans only — never a plan that should renew', async () => {
+    const config = require('../src/config');
+    const product = db.product.find((x) => x.id === prod.id);
+    product.walletEnabled = true;
+    config.PAYMOB_WALLET_INTEGRATION_ID = '222';
+    try {
+      const n = db.subscription.length;
+      const monthly = await call('POST', '/api/payment/create', { ...buyer, email: 'w@x.com', plan: 'monthly', paymentMethod: 'wallet' });
+      assert.strictEqual(monthly.status, 400, JSON.stringify(monthly.body));
+      assert.ok(/one-time/.test(monthly.body.error));
+      assert.strictEqual(db.subscription.length, n);
+      const once = await call('POST', '/api/payment/create', { ...buyer, email: 'w@x.com', plan: 'one_time', paymentMethod: 'wallet' });
+      assert.strictEqual(once.status, 200, JSON.stringify(once.body));
+      assert.deepStrictEqual(calls.intentions.at(-1).payment_methods, [222]);
+    } finally {
+      product.walletEnabled = false;
+      config.PAYMOB_WALLET_INTEGRATION_ID = undefined;
+    }
+  });
+
   await test('a one-time purchase cannot be "cancelled" (that would expire paid access)', async () => {
     const res0 = await call('POST', '/api/payment/create', { ...buyer, email: 'once@x.com', plan: 'one_time' });
     assert.strictEqual(res0.status, 200);
@@ -385,6 +405,19 @@ async function test(name, fn) {
     assert.strictEqual(res.status, 400, JSON.stringify(res.body));
     assert.strictEqual(once.cancelledAt ?? null, null);
     assert.deepStrictEqual(calls.dispatched.slice(n), []);
+  });
+
+  await test('a refund is recorded as a refund — never as a payment or renewal', async () => {
+    const once = db.subscription.find((x) => x.email === 'once@x.com');
+    const before = { status: once.status, next: once.nextRenewalDate };
+    const n = calls.dispatched.length;
+    await tx(962, Number(once.lastPaymobOrder), 10000, true, 'once@x.com', { is_refund: true, has_parent_transaction: true });
+    assert.deepStrictEqual(calls.dispatched.slice(n), []);
+    const p = db.payment.find((x) => x.transactionId === '962');
+    assert.strictEqual(p.status, 'refunded');
+    assert.strictEqual(p.type, 'refund');
+    assert.strictEqual(once.status, before.status);
+    assert.strictEqual(String(once.nextRenewalDate), String(before.next));
   });
 
   await test('a Paymob subscription is never linked to a one-time purchase by email', async () => {

@@ -821,8 +821,8 @@
             <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
             <span class="btn-label">Pay with Card</span>
           </button>
-          <div class="payment-or" id="walletOr">or</div>
-          <button type="button" id="walletBtn" class="payment-btn wallet-btn" onclick="submitPayment('wallet')">
+          <div class="payment-or" id="walletOr" style="display:none">or</div>
+          <button type="button" id="walletBtn" class="payment-btn wallet-btn" style="display:none" onclick="submitPayment('wallet')">
             <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-3"/><path d="M16 7h5a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/></svg>
             <span class="btn-label">Pay with Wallet</span>
           </button>
@@ -1040,17 +1040,12 @@
           if (h1) h1.textContent = displayTitle;
         }
 
-        // Show/hide wallet button
-        if (data.walletEnabled) {
-          hasWallet = true;
-        } else {
-          var wb = document.getElementById('walletBtn');
-          var wo = document.getElementById('walletOr');
-          if (wb) wb.style.display = 'none';
-          if (wo) wo.style.display = 'none';
-        }
+        // Wallet button: only for one-time plans (see updateWalletVisibility)
+        hasWallet = !!data.walletEnabled;
+        productType = data.product?.productType || 'subscription';
 
         renderPlans(data.plans);
+        updateWalletVisibility();
       } catch {
         if (productSlug) {
           plansContainer.innerHTML = '<p style="color:#dc2626;text-align:center;padding:2rem;">Failed to load product.</p>';
@@ -1117,8 +1112,20 @@
           document.getElementById('couponInput').value = '';
           document.getElementById('couponMsg').style.display = 'none';
           currentAmountCents = plans[radio.value]?.amountCents || 0;
+          updateWalletVisibility();
         });
       });
+    }
+
+    // Paymob cannot renew wallet payments, so the wallet is offered only for one-time plans
+    function updateWalletVisibility() {
+      var selected = document.querySelector('input[name="plan"]:checked');
+      var oneTime = productType === 'one_time' || (selected && selected.value === 'one_time');
+      var show = hasWallet && oneTime;
+      var wb = document.getElementById('walletBtn');
+      var wo = document.getElementById('walletOr');
+      if (wb) wb.style.display = show ? '' : 'none';
+      if (wo) wo.style.display = show ? '' : 'none';
     }
 
     function showMsg(text, type) {
@@ -1131,6 +1138,7 @@
     form.addEventListener('submit', (e) => e.preventDefault());
 
     var hasWallet = false; // will be set after config loads
+    var productType = 'subscription';
 
     function setButtonsDisabled(disabled) {
       document.getElementById('cardBtn').disabled = disabled;
