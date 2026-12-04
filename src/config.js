@@ -44,6 +44,9 @@ module.exports = {
   PAYMOB_WEEKLY_PLAN_ID: parseInt(process.env.PAYMOB_WEEKLY_PLAN_ID) || null,
   PAYMOB_WALLET_INTEGRATION_ID: process.env.PAYMOB_WALLET_INTEGRATION_ID || null,
   APP_URL: process.env.APP_URL || null,
+  // Old domains (comma-separated hosts) whose pages are sent to APP_URL. Their /api/ paths keep
+  // working: Paymob plans created earlier still post renewal webhooks there.
+  LEGACY_HOSTS: (process.env.LEGACY_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
   // CORS origins allowed for embedded checkout (comma-separated)
   EMBED_ORIGINS: process.env.EMBED_ORIGINS || '*',
 };

@@ -115,6 +115,21 @@ if (config.NODE_ENV === 'production' && config.APP_URL?.startsWith('https')) {
   });
 }
 
+// ── Old domain → new domain (pages only) ─────────────────────────────────────
+// Visitors and the admin move to APP_URL; webhooks and API calls on the old domain are untouched,
+// because Paymob plans created before the move still send renewals there.
+if (config.APP_URL && config.LEGACY_HOSTS.length) {
+  const target = config.APP_URL.replace(/\/+$/, '');
+  app.use((req, res, next) => {
+    const host = String(req.headers.host || '').toLowerCase().split(':')[0];
+    if ((req.method === 'GET' || req.method === 'HEAD') && config.LEGACY_HOSTS.includes(host)
+        && !req.path.startsWith('/api/')) {
+      return res.redirect(301, target + req.originalUrl);
+    }
+    next();
+  });
+}
+
 app.use(express.json({ limit: '50kb' }));
 app.use(express.urlencoded({ extended: false, limit: '50kb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
